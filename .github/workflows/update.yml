@@ -1,5 +1,7 @@
 name: Aktualizace statistik
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,11 +22,11 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python fetch_stats.py
         env:
-          SFTP_HOST: ${{ secrets.SFTP_HOST }}
-          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          SFTP_HOST: play.minecrafthost.cz
+          SFTP_PORT: 2022
           SFTP_USER: ${{ secrets.SFTP_USER }}
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
-          SFTP_HOST_KEY: ${{ secrets.SFTP_HOST_KEY }}
+          SFTP_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILCRawTc2HqyqmD2kdR06F6KtZrZSsEiTrzV1VQWuixf
           WORLD_DIR: world
       # Jeden commit denně drží plánované spouštění aktivní (GitHub ho jinak po 60 dnech bez aktivity vypne).
       - run: |

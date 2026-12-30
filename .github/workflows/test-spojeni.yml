@@ -1,8 +1,0 @@
-name: Test spojení
-on: push
-permissions: {}
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - run: ssh-keyscan -T 15 -p 2022 play.minecrafthost.cz
