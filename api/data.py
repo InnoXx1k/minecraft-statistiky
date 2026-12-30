@@ -5,6 +5,7 @@ import os
 import re
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler
+from uuid import UUID
 
 import paramiko
 
@@ -33,9 +34,8 @@ def read_json(sftp, path):
 
 
 def list_players(sftp, folder):
-    """Vrátí {uuid: cesta} pro soubory <uuid>.json ve složce, od nejstarší změny po nejnovější."""
-    files = sorted(sftp.listdir_attr(folder), key=lambda f: f.st_mtime)
-    return {m[1]: f"{folder}/{m[0]}" for f in files if (m := PLAYER_FILE.match(f.filename))}
+    """Vrátí {uuid: cesta} pro soubory <uuid>.json ve složce."""
+    return {m[1]: f"{folder}/{m[0]}" for f in sftp.listdir(folder) if (m := PLAYER_FILE.match(f))}
 
 
 def read_advancements(sftp, path):
@@ -49,18 +49,10 @@ def read_advancements(sftp, path):
     return done
 
 
-def merge(older, newer):
-    """Spojí dva záznamy téhož hráče. Vznikly přepnutím serveru mezi online a offline režimem."""
-    stats = {category: dict(values) for category, values in older["stats"].items()}
-    for category, values in newer["stats"].items():
-        target = stats.setdefault(category, {})
-        for key, value in values.items():
-            # "Čas od poslední smrti" a "bdění" se nesčítají, platí novější údaj.
-            target[key] = value if key.startswith("minecraft:time_since_") else target.get(key, 0) + value
-    advancements = dict(newer["advancements"])
-    for key, date in older["advancements"].items():
-        advancements[key] = min(date, advancements.get(key, date), key=datetime.fromisoformat)
-    return {**newer, "stats": stats, "advancements": advancements}
+def without_online_duplicates(players):
+    """Vynechá online záznam hráče, který má i offline záznam. Hra počítá jen ten offline."""
+    offline = {p["name"] for p in players if UUID(p["uuid"]).version == 3}
+    return [p for p in players if UUID(p["uuid"]).version == 3 or p["name"] not in offline]
 
 
 def read_players(sftp, world):
@@ -69,17 +61,15 @@ def read_players(sftp, world):
     advancements = list_players(sftp, f"{world}/players/advancements")
     if not stats:
         raise RuntimeError(f"Ve složce {world}/players/stats nejsou žádné statistiky.")
-    players = {}
-    for uuid, path in stats.items():
-        player = {
+    return without_online_duplicates([
+        {
             "uuid": uuid,
             "name": names.get(uuid, f"Hráč {uuid[:8]}"),
             "stats": read_json(sftp, path)["stats"],
             "advancements": read_advancements(sftp, advancements[uuid]) if uuid in advancements else {},
         }
-        name = player["name"]
-        players[name] = merge(players[name], player) if name in players else player
-    return list(players.values())
+        for uuid, path in stats.items()
+    ])
 
 
 def collect():
