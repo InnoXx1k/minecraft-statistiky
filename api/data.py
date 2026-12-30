@@ -5,7 +5,6 @@ import os
 import re
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler
-from uuid import UUID
 
 import paramiko
 
@@ -13,7 +12,8 @@ HOST = "play.minecrafthost.cz"
 PORT = 2022
 HOST_KEY_TYPE = "ssh-ed25519"
 HOST_KEY = "AAAAC3NzaC1lZDI1NTE5AAAAILCRawTc2HqyqmD2kdR06F6KtZrZSsEiTrzV1VQWuixf"
-PLAYER_FILE = re.compile(r"^([0-9a-f-]{36})\.json$")
+# Offline režim používá UUID verze 3 (třetí skupina začíná trojkou). Staré online záznamy se nepočítají.
+PLAYER_FILE = re.compile(r"^([0-9a-f]{8}-[0-9a-f]{4}-3[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12})\.json$")
 
 
 def connect():
@@ -34,7 +34,7 @@ def read_json(sftp, path):
 
 
 def list_players(sftp, folder):
-    """Vrátí {uuid: cesta} pro soubory <uuid>.json ve složce."""
+    """Vrátí {uuid: cesta} pro soubory hráčů z offline režimu ve složce."""
     return {m[1]: f"{folder}/{m[0]}" for f in sftp.listdir(folder) if (m := PLAYER_FILE.match(f))}
 
 
@@ -49,19 +49,13 @@ def read_advancements(sftp, path):
     return done
 
 
-def without_online_duplicates(players):
-    """Vynechá online záznam hráče, který má i offline záznam. Hra počítá jen ten offline."""
-    offline = {p["name"] for p in players if UUID(p["uuid"]).version == 3}
-    return [p for p in players if UUID(p["uuid"]).version == 3 or p["name"] not in offline]
-
-
 def read_players(sftp, world):
     names = {u["uuid"]: u["name"] for u in read_json(sftp, "usercache.json")}
     stats = list_players(sftp, f"{world}/players/stats")
     advancements = list_players(sftp, f"{world}/players/advancements")
     if not stats:
         raise RuntimeError(f"Ve složce {world}/players/stats nejsou žádné statistiky.")
-    return without_online_duplicates([
+    return [
         {
             "uuid": uuid,
             "name": names.get(uuid, f"Hráč {uuid[:8]}"),
@@ -69,7 +63,7 @@ def read_players(sftp, world):
             "advancements": read_advancements(sftp, advancements[uuid]) if uuid in advancements else {},
         }
         for uuid, path in stats.items()
-    ])
+    ]
 
 
 def collect():
