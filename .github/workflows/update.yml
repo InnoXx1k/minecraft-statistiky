@@ -1,0 +1,38 @@
+name: Aktualizace statistik
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python fetch_stats.py
+        env:
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      # Jeden commit denně drží plánované spouštění aktivní (GitHub ho jinak po 60 dnech bez aktivity vypne).
+      - run: |
+          date +%F > posledni-aktualizace.txt
+          git add posledni-aktualizace.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Aktualizace statistik"
+            git push
+          fi
+      # Větev "data" má vždy jediný commit, aby repozitář nerostl.
+      - run: |
+          git switch --orphan data
+          git add data.json
+          git commit -m "Statistiky"
+          git push --force origin data

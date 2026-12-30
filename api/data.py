@@ -82,6 +82,14 @@ def read_players(sftp, world):
     return list(players.values())
 
 
+def collect():
+    """Vrátí JSON se statistikami všech hráčů."""
+    with connect() as client, client.open_sftp() as sftp:
+        players = read_players(sftp, "world")
+    updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return json.dumps({"updated": updated, "players": players}, ensure_ascii=False)
+
+
 class handler(BaseHTTPRequestHandler):
     """Vercel zavolá funkci nejvýš jednou za hodinu, jinak posílá uloženou odpověď."""
 
@@ -90,10 +98,7 @@ class handler(BaseHTTPRequestHandler):
         if self.path != "/api/data":
             self.send_error(404)
             return
-        with connect() as client, client.open_sftp() as sftp:
-            players = read_players(sftp, "world")
-        updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        body = json.dumps({"updated": updated, "players": players}, ensure_ascii=False).encode()
+        body = collect().encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "s-maxage=3600, stale-while-revalidate=86400, stale-if-error=604800")
