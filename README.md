@@ -1,4 +1,4 @@
-# Statistiky našeho Minecraft serveru
+# Blark SMP statistiky
 
 - `docs/` je samotný web.
 - `api/data.py` čte statistiky ze serveru přes SFTP.
