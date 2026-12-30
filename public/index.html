@@ -110,7 +110,7 @@ const own={
 const isTravel=k=>k.endsWith('_one_cm')&&k!=='fall_one_cm';
 const value=(p,key)=>{const[kind,k]=key.split(':');return kind==='custom'?p.stats.custom[k]??0:kind==='total'?sum(p.stats[k]):own[k][1](p)};
 const title=key=>{const[kind,k]=key.split(':');return kind==='custom'?names.stat[k]??pretty(k):kind==='total'?totals[k]:own[k][0]};
-const pretty=k=>k.replace(/^.*:/,'').replace(/_/g,' ');
+const pretty=k=>{const n=k.replace(/^.*:/,'').replace(/_/g,' ');return n[0].toUpperCase()+n.slice(1)};
 const thing=(type,k)=>{const n=(type.startsWith('killed')?names.entity:names.item)[k]??pretty(k);return n[0].toUpperCase()+n.slice(1)};
 const isTime=k=>/_time$|^time_/.test(k);
 // Hra ukládá vzdálenost v cm, čas v ticích (20 za sekundu) a zranění v desetinách bodu (srdce = 2 body).
@@ -179,11 +179,11 @@ function drawRecords(){
     .map(({k,p})=>`<button data-k="${esc(k)}"><small>${esc(title(k))}</small><span>${esc(p.name)}</span><b>${show(k,value(p,k))}</b></button>`).join('')||'<p>Zatím nic.</p>';
 }
 function drawPlayer(){
-  const p=players.find(x=>x.uuid===chosen),v=k=>value(p,k),hours=v('custom:play_time')/72000,deaths=v('custom:deaths');
+  const p=players.find(x=>x.uuid===chosen),v=k=>value(p,k),hours=v('custom:play_time')/72000,deaths=v('custom:deaths'),vanilla=Object.keys(p.advancements).filter(k=>k in names.advancement).length;
   const per=(n,d,dec=0)=>d?fmt(n/d,dec):'zatím nic';
   const best=t=>{const e=byValue(p.stats[t])[0];return e?`${thing(t,e[0])} (${fmt(e[1])})`:'zatím nic'};
   const f=[['Nejčastější blok',best('mined')],['Nejčastější kořist',best('killed')],['Nejčastější vrah',best('killed_by')],['Bez smrti už',show('custom:time_since_death',v('custom:time_since_death'))],
-    ['Bloků za hodinu',per(v('total:mined'),hours)],['Mobů na jednu smrt',per(v('custom:mob_kills'),deaths,1)],['Vzdálenost za hodinu',hours?show('own:distance',v('own:distance')/hours):'zatím nic'],['Pokroky',`${v('own:advancements')} z ${Object.keys(names.advancement).length}`]];
+    ['Bloků za hodinu',per(v('total:mined'),hours)],['Mobů na jednu smrt',per(v('custom:mob_kills'),deaths,1)],['Vzdálenost za hodinu',hours?show('own:distance',v('own:distance')/hours):'zatím nic'],['Pokroky ze hry',`${vanilla} z ${Object.keys(names.advancement).length}`],['Pokroky z modů',fmt(v('own:advancements')-vanilla)]];
   const el=$('player');el.classList.remove('in-anim');void el.offsetWidth;el.classList.add('in-anim');
   el.innerHTML=`<h2>${esc(p.name)}</h2><p>Odehráno ${fmt(hours,1)} h. Jiného hráče vybereš kliknutím v žebříčku.</p><dl class="facts">${f.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
   bars($('ptravel'),travelRows(p.stats.custom),'Zatím nic.');
@@ -233,7 +233,7 @@ async function load(){
   const[n,d]=await Promise.all([get('names.json'),get('/api/data')]);
   if(!d.players.length)throw Error('data.json neobsahuje žádné hráče');
   names=n;
-  players=d.players.map(p=>({uuid:p.uuid,name:p.name,stats:clean(p.stats),advancements:Object.fromEntries(Object.entries(p.advancements).map(([k,v])=>[strip(k),v]))}));
+  players=d.players.map(p=>({uuid:p.uuid,name:p.name,stats:clean(p.stats),advancements:Object.fromEntries(Object.entries(p.advancements).map(([k,v])=>[strip(k),v]).filter(([k])=>k in names.advancement||!k.endsWith(':root')))}));
   render(d);
 }
 load().catch(e=>{$('src').textContent='Statistiky se nepodařilo načíst: '+e.message;throw e});
