@@ -33,8 +33,9 @@ def read_json(sftp, path):
 
 
 def list_players(sftp, folder):
-    """Vrátí {uuid: cesta} pro soubory <uuid>.json ve složce."""
-    return {m[1]: f"{folder}/{m[0]}" for f in sftp.listdir(folder) if (m := PLAYER_FILE.match(f))}
+    """Vrátí {uuid: cesta} pro soubory <uuid>.json ve složce, od nejstarší změny po nejnovější."""
+    files = sorted(sftp.listdir_attr(folder), key=lambda f: f.st_mtime)
+    return {m[1]: f"{folder}/{m[0]}" for f in files if (m := PLAYER_FILE.match(f.filename))}
 
 
 def read_advancements(sftp, path):
@@ -48,21 +49,37 @@ def read_advancements(sftp, path):
     return done
 
 
+def merge(older, newer):
+    """Spojí dva záznamy téhož hráče. Vznikly přepnutím serveru mezi online a offline režimem."""
+    stats = {category: dict(values) for category, values in older["stats"].items()}
+    for category, values in newer["stats"].items():
+        target = stats.setdefault(category, {})
+        for key, value in values.items():
+            # "Čas od poslední smrti" a "bdění" se nesčítají, platí novější údaj.
+            target[key] = value if key.startswith("minecraft:time_since_") else target.get(key, 0) + value
+    advancements = dict(newer["advancements"])
+    for key, date in older["advancements"].items():
+        advancements[key] = min(date, advancements.get(key, date), key=datetime.fromisoformat)
+    return {**newer, "stats": stats, "advancements": advancements}
+
+
 def read_players(sftp, world):
     names = {u["uuid"]: u["name"] for u in read_json(sftp, "usercache.json")}
     stats = list_players(sftp, f"{world}/players/stats")
     advancements = list_players(sftp, f"{world}/players/advancements")
     if not stats:
         raise RuntimeError(f"Ve složce {world}/players/stats nejsou žádné statistiky.")
-    return [
-        {
+    players = {}
+    for uuid, path in stats.items():
+        player = {
             "uuid": uuid,
             "name": names.get(uuid, f"Hráč {uuid[:8]}"),
             "stats": read_json(sftp, path)["stats"],
             "advancements": read_advancements(sftp, advancements[uuid]) if uuid in advancements else {},
         }
-        for uuid, path in sorted(stats.items())
-    ]
+        name = player["name"]
+        players[name] = merge(players[name], player) if name in players else player
+    return list(players.values())
 
 
 class handler(BaseHTTPRequestHandler):
