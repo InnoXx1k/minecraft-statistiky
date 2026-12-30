@@ -1,4 +1,4 @@
-"""Stáhne statistiky hráčů ze serveru přes SFTP a uloží je do site/data.json."""
+"""Stáhne statistiky hráčů ze serveru přes SFTP a uloží je do data.json."""
 import base64
 import json
 import os
@@ -66,7 +66,7 @@ def main():
     with connect() as client, client.open_sftp() as sftp:
         players = read_players(sftp, os.environ["WORLD_DIR"])
     data = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "players": players}
-    with open("site/data.json", "w", encoding="utf-8") as f:
+    with open("data.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
 
 

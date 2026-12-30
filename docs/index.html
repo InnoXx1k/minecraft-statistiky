@@ -230,7 +230,7 @@ async function get(file){const r=await fetch(file,{cache:'no-cache'});if(!r.ok)t
 // Odstraní předponu "minecraft:" a doplní prázdné druhy, které hráč ještě nemá.
 const clean=s=>Object.fromEntries(['custom',...Object.keys(types)].map(t=>[t,Object.fromEntries(Object.entries(s['minecraft:'+t]??{}).map(([k,v])=>[strip(k),v]))]));
 async function load(){
-  const[n,d]=await Promise.all([get('names.json'),get('data.json')]);
+  const[n,d]=await Promise.all([get('names.json'),get('https://raw.githubusercontent.com/InnoXx1k/minecraft-statistiky/data/data.json')]);
   if(!d.players.length)throw Error('data.json neobsahuje žádné hráče');
   names=n;
   players=d.players.map(p=>({uuid:p.uuid,name:p.name,stats:clean(p.stats),advancements:Object.fromEntries(Object.entries(p.advancements).map(([k,v])=>[strip(k),v]))}));

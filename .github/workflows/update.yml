@@ -5,15 +5,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  pages: write
-  id-token: write
-concurrency: pages
+concurrency: update
 jobs:
   update:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -28,18 +23,20 @@ jobs:
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
           SFTP_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILCRawTc2HqyqmD2kdR06F6KtZrZSsEiTrzV1VQWuixf
           WORLD_DIR: world
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       # Jeden commit denně drží plánované spouštění aktivní (GitHub ho jinak po 60 dnech bez aktivity vypne).
       - run: |
           date +%F > posledni-aktualizace.txt
           git add posledni-aktualizace.txt
           if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Aktualizace statistik"
             git push
           fi
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v5
+      # Větev "data" má vždy jediný commit, aby repozitář nerostl.
+      - run: |
+          git switch --orphan data
+          git add data.json
+          git commit -m "Statistiky"
+          git push --force origin data
