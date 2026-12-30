@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Statistiky serveru</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f1f1c;--panel:#17302b;--line:#2a4a43;--ink:#f4f1e6;--soft:#a9c0b6;--grass:#7fd668;--sun:#ffc27a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.in{max-width:1200px;margin:auto;padding-inline:clamp(18px,4vw,40px)}
+h1,h2,h3{font-family:Unbounded,Figtree,sans-serif;margin:0;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+h1{font-size:clamp(34px,5.2vw,64px)}h2{font-size:clamp(24px,3vw,36px);margin-bottom:28px}h3{font-size:18px;font-weight:500}
+nav{position:sticky;top:0;z-index:5;height:64px;margin-bottom:-64px;transition:background .3s}
+nav.on{background:#0f1f1ce6;backdrop-filter:blur(12px)}
+nav .in{display:flex;align-items:center;gap:28px;height:100%}
+nav b{font-family:Unbounded,sans-serif;font-weight:500;margin-right:auto}
+nav a{color:inherit;text-decoration:none;padding:10px 0;background:linear-gradient(var(--sun),var(--sun)) 0 85%/0 2px no-repeat;transition:background-size .25s}
+nav a:hover{background-size:100% 2px}
+@media(max-width:640px){nav b{display:none}nav .in{gap:22px;justify-content:center}}
+#hero{position:relative;height:min(100svh,860px);min-height:620px;overflow:hidden;background:linear-gradient(#173f4c,#3f6f73 38%,#c98f6d 72%,#f3b57f 88%)}
+#hero::after{content:"";position:absolute;inset:auto 0 0;height:26%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+#sun{position:absolute;right:1%;top:12%;width:clamp(180px,26vw,340px);aspect-ratio:1;border-radius:50%;background:radial-gradient(#ffe3b0,#ffc98a 45%,#ffc98a00 70%)}
+#scene{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s}
+#scene.on{opacity:1}
+#hero .in{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+#hero h1{max-width:9em}#lead{font-size:20px;max-width:26em;margin:18px 0 0}#src{margin:10px 0 0;color:#dfe9e0}
+#hero a{pointer-events:auto;align-self:start;margin-top:28px;background:var(--sun);color:#2b1a0c;font-weight:600;text-decoration:none;padding:13px 24px;border-radius:12px;box-shadow:0 5px 0 #b9793c;transition:transform .12s,box-shadow .12s}
+#hero a:hover{transform:translateY(2px);box-shadow:0 3px 0 #b9793c}#hero a:active{transform:translateY(5px);box-shadow:none}
+@media(max-width:800px){#hero .in{justify-content:flex-start;padding-top:96px}#sun{right:4%;top:45%;width:150px}}
+section{padding-block:clamp(44px,7vw,88px)}
+#tot{display:grid;grid-template-columns:repeat(6,1fr);gap:24px;margin:0}
+@media(max-width:1000px){#tot{grid-template-columns:repeat(3,1fr)}}@media(max-width:520px){#tot{grid-template-columns:repeat(2,1fr)}}
+dt{color:var(--soft)}dd{margin:0}#tot dd{font:700 clamp(22px,2.3vw,28px)/1.3 Unbounded,sans-serif;white-space:nowrap}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.tabs button{min-height:44px;padding:8px 18px;border-radius:12px;background:var(--panel);transition:background .2s,color .2s,transform .2s}
+.tabs button:hover{transform:translateY(-2px)}
+.tabs button[aria-pressed=true]{background:var(--grass);color:#0f1f1c;font-weight:600}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+#rank{position:relative}
+#rank button{position:absolute;inset:0 0 auto;height:56px;width:100%;display:grid;grid-template-columns:2em minmax(0,9em) minmax(0,1fr) 6.5em;gap:16px;align-items:center;text-align:left;padding:0 16px;border-radius:12px;transition:transform .7s cubic-bezier(.2,.9,.25,1),background .2s}
+#rank button:hover{background:#17302b99}#rank button[aria-pressed=true]{background:var(--panel)}
+#rank em{font:500 16px Unbounded,sans-serif;color:var(--soft)}#rank .first em{color:var(--sun)}
+#rank span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rank b{text-align:right;font-weight:600}
+u{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--grass);transition:width .8s cubic-bezier(.2,.9,.25,1)}
+#rank .first u{background:var(--sun)}
+@media(max-width:560px){#rank button{grid-template-columns:1.3em minmax(0,6em) minmax(0,1fr) 5.2em;gap:10px;padding:0 8px}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:48px 72px}
+.alt{background:#132724}.note{color:var(--soft);margin:-16px 0 28px}h3{margin-bottom:16px}.gap{margin-top:44px}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:24px;color:var(--soft)}
+select,input{font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;max-width:100%}
+.alt .tabs button,.alt input{background:#1c3832}.alt .tabs button[aria-pressed=true]{background:var(--grass)}
+.mini button{padding:6px 13px;font-size:15px}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 40px}
+.recs button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;text-align:left;align-content:start;padding:10px 8px;border-bottom:1px solid var(--line);transition:background .2s,transform .2s}
+.recs button:hover{background:#1c3832;transform:translateX(4px)}.recs small{grid-column:1/-1;font-size:15px;color:var(--soft)}.recs b{font-weight:600;white-space:nowrap}.recs span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:9px 0;border-bottom:1px solid var(--line)}.adv span{color:var(--soft)}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;background:#1c3832;margin-top:16px}.btn:hover{background:var(--line)}
+.row i{font-style:normal;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#witems .row{grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.5em minmax(0,11em)}
+@media(max-width:700px){#witems .row{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) auto}#witems i{display:none}}
+details{margin-top:44px}summary{cursor:pointer;font-weight:600;min-height:44px;color:var(--sun)}
+#pall{columns:3 260px;column-gap:40px;margin:0}#pall div{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--line);break-inside:avoid}#pall dd{white-space:nowrap;font-weight:600}
+#player h2{margin-bottom:6px}#player p{margin:0 0 28px;color:var(--soft)}
+#player.in-anim>*{animation:up .5s backwards}@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.facts{margin-bottom:44px!important;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:24px 40px;margin:0}
+.facts dd{font-size:21px;font-weight:600;line-height:1.3}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:14px;align-items:center;min-height:40px}.row u{height:12px}.row b{font-weight:600}
+footer{padding-block:28px;border-top:1px solid var(--line);color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<nav id="nav"><div class="in"><b>Statistiky</b><a href="#zebricek">Žebříček</a><a href="#rekordy">Rekordy</a><a href="#hrac">Hráč</a><a href="#svet">Svět</a></div></nav>
+<header id="hero"><div id="sun"></div><canvas id="scene" aria-hidden="true"></canvas>
+<div class="in"><h1>Statistiky našeho serveru</h1><p id="lead"></p><p id="src" role="status">Načítám…</p><a href="#zebricek">Zobrazit žebříček</a></div></header>
+<main>
+<section style="padding-block:28px"><div class="in"><dl id="tot"></dl></div></section>
+<section id="zebricek"><div class="in"><h2>Žebříček</h2><div class="tabs" id="tabs"></div>
+<label class="pick">Nebo vyber jakoukoli statistiku <select id="metric"></select></label><div id="rank"></div></div></section>
+<section id="rekordy" class="alt"><div class="in"><h2>Rekordy</h2><p class="note">Kdo vede v každé statistice. Kliknutím ji otevřeš v žebříčku.</p><div class="tabs" id="rtabs"></div><div class="recs" id="records"></div></div></section>
+<section id="hrac"><div class="in"><div id="player"></div>
+<div class="two"><div><h3>Bloky, předměty a mobové</h3><div class="tabs mini" id="ptabs"></div><div id="pitems"></div></div>
+<div><h3>Jak cestuje</h3><div id="ptravel"></div><h3 class="gap">Poslední pokroky</h3><div id="padv"></div></div></div>
+<details><summary>Všechna čísla hráče</summary><dl id="pall"></dl></details></div></section>
+<section id="svet" class="alt"><div class="in"><h2>Celý svět</h2><div class="tabs" id="wtabs"></div>
+<label class="pick">Hledat <input id="q" type="search" placeholder="třeba diamant" autocomplete="off"></label><div id="witems"></div><button id="more" class="btn">Zobrazit další</button>
+<div class="two gap"><div><h3>Jak cestujeme</h3><div id="travel"></div></div><div><h3>Nejnovější pokroky</h3><div id="feed"></div></div></div></div></section>
+</main><footer><div class="in">Statistiky pocházejí přímo z herních souborů serveru.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const fmt=(n,d=0)=>n.toLocaleString('cs-CZ',{maximumFractionDigits:d});
+const strip=id=>id.replace(/^minecraft:/,'');
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const byValue=o=>Object.entries(o).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+const width=(v,max)=>max?v/max*100:0;
+
+let names,players=[],metric='custom:play_time',chosen='',updated,ptype='mined',wtype='mined',group='Pohyb',shown=15;
+
+// ---- Statistiky: klíč je "druh:název", hodnota je číslo tak, jak ho ukládá hra ----
+const types={mined:'Vytěženo',crafted:'Vyrobeno',used:'Použito',broken:'Rozbito',picked_up:'Sebráno',dropped:'Odhozeno',killed:'Zabito',killed_by:'Zabili nás'};
+const totals={mined:'Vytěženo bloků',crafted:'Vyrobeno předmětů',used:'Použito věcí',broken:'Rozbito nástrojů',picked_up:'Sebráno předmětů',dropped:'Odhozeno kusů'};
+const quick={'custom:play_time':'Odehráno','total:mined':'Vytěženo','own:diamonds':'Diamantové rudy','custom:mob_kills':'Zabití mobové','own:distance':'Vzdálenost','custom:deaths':'Smrti','own:advancements':'Pokroky'};
+const own={
+  diamonds:['Vytěženo diamantových rud',p=>(p.stats.mined.diamond_ore??0)+(p.stats.mined.deepslate_diamond_ore??0)],
+  distance:['Celková vzdálenost',p=>Object.entries(p.stats.custom).filter(([k])=>isTravel(k)).reduce((a,e)=>a+e[1],0)],
+  advancements:['Splněno pokroků',p=>Object.keys(p.advancements).length]};
+const isTravel=k=>k.endsWith('_one_cm')&&k!=='fall_one_cm';
+const value=(p,key)=>{const[kind,k]=key.split(':');return kind==='custom'?p.stats.custom[k]??0:kind==='total'?sum(p.stats[k]):own[k][1](p)};
+const title=key=>{const[kind,k]=key.split(':');return kind==='custom'?names.stat[k]??pretty(k):kind==='total'?totals[k]:own[k][0]};
+const pretty=k=>k.replace(/^.*:/,'').replace(/_/g,' ');
+const thing=(type,k)=>{const n=(type.startsWith('killed')?names.entity:names.item)[k]??pretty(k);return n[0].toUpperCase()+n.slice(1)};
+const isTime=k=>/_time$|^time_/.test(k);
+// Hra ukládá vzdálenost v cm, čas v ticích (20 za sekundu) a zranění v desetinách bodu (srdce = 2 body).
+function show(key,v){
+  const k=key.split(':')[1];
+  if(k==='distance'||k.endsWith('_one_cm'))return v<1e5?fmt(v/100)+' m':fmt(v/1e5,v<1e7?1:0)+' km';
+  if(isTime(k))return v<72000?fmt(v/1200)+' min':fmt(v/72000,v<7.2e5?1:0)+' h';
+  if(k.startsWith('damage_'))return fmt(v/20)+' ♥';
+  return fmt(v);
+}
+const groups=[
+ ['Pohyb',k=>k.endsWith('_one_cm')||k==='jump'],
+ ['Boj a zranění',k=>/^damage|kills$|^deaths$|^raid|^target/.test(k)],
+ ['Čas a spánek',k=>isTime(k)||/^sleep|^leave/.test(k)],
+ ['Bedny a pracovní stoly',k=>/^interact|^open|^inspect|^trigger/.test(k)],
+ ['Farma, obchod a ostatní',()=>true]];
+function grouped(){
+  const all=[...new Set([...Object.keys(names.stat),...players.flatMap(p=>Object.keys(p.stats.custom))])];
+  const out=[['Bloky a předměty',[...Object.keys(totals).map(k=>'total:'+k),'own:diamonds','own:advancements']]];
+  const left=new Set(all);
+  for(const[g,test]of groups){const ks=[...left].filter(test);ks.forEach(k=>left.delete(k));out.push([g,ks.map(k=>'custom:'+k)])}
+  out[1][1].unshift('own:distance');
+  return out;
+}
+const leader=key=>players.reduce((a,p)=>value(p,key)>value(a,key)?p:a);
+const merge=type=>players.reduce((a,p)=>{for(const[k,v]of Object.entries(p.stats[type]))a[k]=(a[k]??0)+v;return a},{});
+
+// ---- Kreslení ----
+function count(el,to,format){
+  const from=+(el.dataset.v??0),start=performance.now();el.dataset.v=to;
+  const step=now=>{if(+el.dataset.v!==to)return;const p=calm?1:Math.min(1,Math.max(0,(now-start)/900));
+    el.textContent=format(from+(to-from)*(1-(1-p)**3));if(p<1)requestAnimationFrame(step)};
+  step(start);
+}
+const ioBars=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){for(const u of e.target.querySelectorAll('u'))u.style.width=u.dataset.w+'%';ioBars.unobserve(e.target)}}));
+function bars(el,rows,none){
+  const max=Math.max(...rows.map(r=>r.v));
+  el.innerHTML=rows.length?rows.map(r=>`<div class="row"><span>${esc(r.n)}</span><div><u style="width:0" data-w="${width(r.v,max)}"></u></div><b>${r.t}</b>${r.x?`<i>${esc(r.x)}</i>`:''}</div>`).join(''):`<p>${none}</p>`;
+  ioBars.unobserve(el);ioBars.observe(el);
+}
+const tabs=(el,map,on)=>el.innerHTML=Object.entries(map).map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===on}">${t}</button>`).join('');
+const press=(el,on)=>{for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.k===on)};
+const travelRows=c=>byValue(c).filter(([k])=>isTravel(k)).slice(0,10).map(([k,v])=>({n:title('custom:'+k),v,t:show('custom:'+k,v)}));
+const day=d=>d.toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric'});
+const advancements=p=>Object.entries(p.advancements).map(([k,d])=>({n:names.advancement[k]??pretty(k),d:new Date(d),p:p.name})).sort((a,b)=>b.d-a.d);
+const advRows=(list,who)=>list.length?list.map(a=>`<div class="adv"><b>${esc(a.n)}</b><span>${day(a.d)}</span>${who?`<span>${esc(a.p)}</span>`:''}</div>`).join(''):'<p>Zatím žádné.</p>';
+
+function buildRank(){
+  tabs($('tabs'),quick,metric);
+  $('metric').innerHTML=grouped().map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>`<option value="${esc(k)}">${esc(title(k))}</option>`).join('')}</optgroup>`).join('');
+  $('rank').innerHTML=players.map(p=>`<button data-p="${esc(p.uuid)}" title="Zobrazit hráče"><em></em><span>${esc(p.name)}</span><div><u style="width:0"></u></div><b></b></button>`).join('');
+  $('rank').style.height=players.length*60+'px';void $('rank').offsetWidth;
+}
+function drawRank(){
+  press($('tabs'),metric);$('metric').value=metric;
+  const order=[...players].sort((a,b)=>value(b,metric)-value(a,metric)),max=value(order[0],metric),key=metric;
+  for(const b of $('rank').children){
+    const i=order.findIndex(p=>p.uuid===b.dataset.p),v=value(order[i],key);
+    b.style.transform=`translateY(${i*60}px)`;b.classList.toggle('first',i===0);b.setAttribute('aria-pressed',b.dataset.p===chosen);
+    b.querySelector('em').textContent=i+1;b.querySelector('u').style.width=width(v,max)+'%';count(b.querySelector('b'),v,x=>show(key,x));
+  }
+}
+function drawRecords(){
+  press($('rtabs'),group);
+  $('records').innerHTML=grouped().find(([g])=>g===group)[1].map(k=>({k,p:leader(k)})).filter(r=>value(r.p,r.k)>0)
+    .map(({k,p})=>`<button data-k="${esc(k)}"><small>${esc(title(k))}</small><span>${esc(p.name)}</span><b>${show(k,value(p,k))}</b></button>`).join('')||'<p>Zatím nic.</p>';
+}
+function drawPlayer(){
+  const p=players.find(x=>x.uuid===chosen),v=k=>value(p,k),hours=v('custom:play_time')/72000,deaths=v('custom:deaths');
+  const per=(n,d,dec=0)=>d?fmt(n/d,dec):'zatím nic';
+  const best=t=>{const e=byValue(p.stats[t])[0];return e?`${thing(t,e[0])} (${fmt(e[1])})`:'zatím nic'};
+  const f=[['Nejčastější blok',best('mined')],['Nejčastější kořist',best('killed')],['Nejčastější vrah',best('killed_by')],['Bez smrti už',show('custom:time_since_death',v('custom:time_since_death'))],
+    ['Bloků za hodinu',per(v('total:mined'),hours)],['Mobů na jednu smrt',per(v('custom:mob_kills'),deaths,1)],['Vzdálenost za hodinu',hours?show('own:distance',v('own:distance')/hours):'zatím nic'],['Pokroky',`${v('own:advancements')} z ${Object.keys(names.advancement).length}`]];
+  const el=$('player');el.classList.remove('in-anim');void el.offsetWidth;el.classList.add('in-anim');
+  el.innerHTML=`<h2>${esc(p.name)}</h2><p>Odehráno ${fmt(hours,1)} h. Jiného hráče vybereš kliknutím v žebříčku.</p><dl class="facts">${f.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+  bars($('ptravel'),travelRows(p.stats.custom),'Zatím nic.');
+  $('padv').innerHTML=advRows(advancements(p).slice(0,6));
+  $('pall').innerHTML=grouped().flatMap(([,ks])=>ks).filter(k=>v(k)>0).map(k=>`<div><dt>${esc(title(k))}</dt><dd>${show(k,v(k))}</dd></div>`).join('');
+  drawPlayerItems();
+}
+function drawPlayerItems(){
+  press($('ptabs'),ptype);const p=players.find(x=>x.uuid===chosen);
+  bars($('pitems'),byValue(p.stats[ptype]).slice(0,12).map(([k,v])=>({n:thing(ptype,k),v,t:fmt(v)})),'Zatím nic.');
+}
+function drawWorld(){
+  press($('wtabs'),wtype);const plain=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,''),q=plain($('q').value.trim());
+  const all=byValue(merge(wtype)).map(([k,v])=>{const top=players.reduce((a,p)=>(p.stats[wtype][k]??0)>(a.stats[wtype][k]??0)?p:a);return{n:thing(wtype,k),v,t:fmt(v),x:'nejvíc '+top.name}}).filter(r=>plain(r.n).includes(q));
+  bars($('witems'),all.slice(0,shown),q?'Nic takového tu není.':'Zatím nic.');$('more').hidden=all.length<=shown;
+}
+function render(d){
+  updated=new Date(d.updated);chosen=[...players].sort((a,b)=>value(b,metric)-value(a,metric))[0].uuid;
+  const all=k=>players.reduce((a,p)=>a+value(p,k),0);
+  $('lead').textContent=`Hráčů: ${players.length}. Dohromady máme odehráno ${fmt(all('custom:play_time')/72000)} hodin.`;
+  $('src').textContent=d.sample?'Ukázková data, hráči i čísla jsou vymyšlené.':`Aktualizováno ${updated.toLocaleString('cs-CZ',{dateStyle:'long',timeStyle:'short'})}.`;
+  const head=['custom:play_time','total:mined','own:diamonds','total:crafted','total:used','custom:mob_kills','own:distance','custom:jump','custom:deaths','custom:damage_taken','custom:traded_with_villager','custom:fish_caught'];
+  $('tot').innerHTML=head.map(k=>`<div><dt>${quick[k]??title(k)}</dt><dd></dd></div>`).join('');
+  $('tot').querySelectorAll('dd').forEach((el,i)=>count(el,all(head[i]),x=>show(head[i],x)));
+  tabs($('ptabs'),{...types,killed_by:'Příčiny smrti'},ptype);tabs($('wtabs'),types,wtype);
+  tabs($('rtabs'),Object.fromEntries(grouped().map(([g])=>[g,g])),group);
+  buildRank();drawRank();drawRecords();drawPlayer();drawWorld();
+  const c=merge('custom');bars($('travel'),travelRows(c),'Zatím nic.');
+  $('feed').innerHTML=advRows(players.flatMap(advancements).sort((a,b)=>b.d-a.d).slice(0,12),true);
+}
+const on=(id,ev,sel,fn)=>$(id).addEventListener(ev,e=>{const b=e.target.closest(sel);if(b)fn(b)});
+on('tabs','click','button',b=>{metric=b.dataset.k;drawRank()});
+on('metric','change','select',b=>{metric=b.value;drawRank()});
+on('rtabs','click','button',b=>{group=b.dataset.k;drawRecords()});
+on('records','click','button',b=>{metric=b.dataset.k;drawRank();$('zebricek').scrollIntoView()});
+on('rank','click','button',b=>{chosen=b.dataset.p;drawRank();drawPlayer()});
+on('ptabs','click','button',b=>{ptype=b.dataset.k;drawPlayerItems()});
+on('wtabs','click','button',b=>{wtype=b.dataset.k;shown=15;drawWorld()});
+$('q').addEventListener('input',()=>{shown=15;drawWorld()});
+$('more').addEventListener('click',()=>{shown+=30;drawWorld()});
+addEventListener('scroll',()=>$('nav').classList.toggle('on',scrollY>40),{passive:true});
+
+async function get(file){const r=await fetch(file,{cache:'no-cache'});if(!r.ok)throw Error(`${file}: HTTP ${r.status}`);return r.json()}
+// Odstraní předponu "minecraft:" a doplní prázdné druhy, které hráč ještě nemá.
+const clean=s=>Object.fromEntries(['custom',...Object.keys(types)].map(t=>[t,Object.fromEntries(Object.entries(s['minecraft:'+t]??{}).map(([k,v])=>[strip(k),v]))]));
+async function load(){
+  const[n,d]=await Promise.all([get('names.json'),get('data.json')]);
+  if(!d.players.length)throw Error('data.json neobsahuje žádné hráče');
+  names=n;
+  players=d.players.map(p=>({uuid:p.uuid,name:p.name,stats:clean(p.stats),advancements:Object.fromEntries(Object.entries(p.advancements).map(([k,v])=>[strip(k),v]))}));
+  render(d);
+}
+load().catch(e=>{$('src').textContent='Statistiky se nepodařilo načíst: '+e.message;throw e});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// 3D ostrov v úvodu
+const T=THREE,cv=document.getElementById('scene'),hero=document.getElementById('hero');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ren=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=T.sRGBEncoding;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,1,200),world=new T.Group();scene.add(world);
+scene.add(new T.HemisphereLight('#cfe8ff','#6b4a3a',.75));
+const sun=new T.DirectionalLight('#ffd3a0',1.15);sun.position.set(14,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.002;
+Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,far:60});scene.add(sun);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const px=new Uint8Array(16*16*3);for(let i=0;i<256;i++)px.fill(200+rnd()*55,i*3,i*3+3);
+const tex=new T.DataTexture(px,16,16,T.RGBFormat);tex.magFilter=T.NearestFilter;tex.needsUpdate=true;
+const solid=[],water=[],R=9;
+const put=(x,y,z,c)=>solid.push([x,y,z,c]);
+const heightAt=(x,z)=>Math.round(1.6+1.7*Math.sin(x*.42+1)*Math.cos(z*.36)+Math.max(0,3.6-Math.hypot(x+4,z+3)*.9));
+for(let x=-R;x<=R;x++)for(let z=-R;z<=R;z++){
+  const d=Math.hypot(x,z)+Math.sin(x*1.7+z)*.6;if(d>R)continue;
+  const h=heightAt(x,z),low=-Math.round((1-d/R)*8+rnd()*1.6);
+  for(let y=low;y<=h;y++){
+    if(y>low+1&&y<h-1&&d<R-2)continue;
+    put(x,y,z,y===h?(h<1?'#e2cf95':h>4?'#eef3f2':'#6fb653'):y>h-3?'#8a6042':rnd()<.05?'#5ee0d8':rnd()<.06?'#e0b56a':'#8b8f92')}
+  if(h<1)for(let y=h+1;y<=1;y++)water.push([x,y,z,'#4aa3c7'])}
+for(const [x,z] of [[4,3],[-2,5],[6,-2],[1,-6],[-6,2]]){const h=heightAt(x,z);if(h<1)continue;
+  for(let y=1;y<=4;y++)put(x,h+y,z,'#6d4a2f');
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let y=3;y<=5;y++){const r=y===5?1:2;if(Math.abs(a)>r||Math.abs(b)>r||(!a&&!b&&y<5)||(Math.abs(a)===r&&Math.abs(b)===r&&rnd()<.6))continue;put(x+a,h+y,z+b,rnd()<.5?'#4f8f3f':'#5b9f48')}}
+const box=new T.BoxGeometry(1,1,1),m4=new T.Matrix4(),col=new T.Color();
+function blocks(list,mat){const m=new T.InstancedMesh(box,mat,list.length);
+  list.forEach(([x,y,z,c],i)=>{m.setMatrixAt(i,m4.makeTranslation(x,y,z));m.setColorAt(i,col.set(c).convertSRGBToLinear())});world.add(m);return m}
+const land=blocks(solid,new T.MeshLambertMaterial({map:tex}));land.castShadow=land.receiveShadow=true;
+blocks(water,new T.MeshLambertMaterial({transparent:true,opacity:.72}));
+const clouds=[0,1,2,3].map(i=>{const g=new T.Group(),mat=new T.MeshLambertMaterial({color:'#fff6ea',transparent:true,opacity:.9});
+  for(let k=0;k<4;k++){const b=new T.Mesh(box,mat);b.scale.set(3-k*.4,.8,2);b.position.set(k*1.6-2,k%2*.5,k%3*.7);g.add(b)}
+  g.position.set(i*9-16,6+i%2*2,-9-i%3*3);scene.add(g);return g});
+const N=50,fp=new Float32Array(N*3);for(let i=0;i<N;i++){const a=rnd()*6.28,r=rnd()*10;fp.set([Math.cos(a)*r,2+rnd()*8,Math.sin(a)*r],i*3)}
+const fg=new T.BufferGeometry();fg.setAttribute('position',new T.BufferAttribute(fp,3));
+const flies=new T.Points(fg,new T.PointsMaterial({color:'#fff0b0',size:.18,transparent:true}));world.add(flies);
+let mx=0,my=0,sx=0,sy=0,visible=true;
+hero.addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+const size=()=>{const w=hero.clientWidth,h=hero.clientHeight,wide=w>800;ren.setSize(w,h,false);cam.aspect=w/h;
+  cam.position.set(0,13,wide?44:62);cam.lookAt(0,0,0);clouds.forEach(c=>c.visible=wide);
+  cam.setViewOffset(w,h,wide?-w*.22:0,wide?-h*.02:-h*.2,w,h)};
+function draw(t){t/=1000;sx+=(mx-sx)*.05;sy+=(my-sy)*.05;
+  world.rotation.y=.6+t*.09+sx*.9;world.rotation.x=sy*.25;world.position.y=Math.sin(t*.8)*.35;
+  clouds.forEach((c,i)=>c.position.x=(i*9+t*.5)%40-20);flies.position.y=Math.sin(t*1.3)*.4;flies.material.opacity=.6+.4*Math.sin(t*2);
+  ren.render(scene,cam);if(visible&&!calm)requestAnimationFrame(draw)}
+size();draw(0);cv.classList.add('on');
+const roHero=new ResizeObserver(()=>{size();ren.render(scene,cam)});roHero.observe(hero);
+const ioHero=new IntersectionObserver(([e])=>{const was=visible;visible=e.isIntersecting;if(visible&&!was&&!calm)requestAnimationFrame(draw)});ioHero.observe(hero);
+}
+</script></body></html>
