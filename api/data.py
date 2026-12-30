@@ -1,25 +1,28 @@
-"""Stáhne statistiky hráčů ze serveru přes SFTP a uloží je do data.json."""
+"""Stáhne statistiky hráčů ze serveru přes SFTP a pošle je webu jako JSON."""
 import base64
 import json
 import os
 import re
 from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler
 
 import paramiko
 
+HOST = "play.minecrafthost.cz"
+PORT = 2022
+HOST_KEY_TYPE = "ssh-ed25519"
+HOST_KEY = "AAAAC3NzaC1lZDI1NTE5AAAAILCRawTc2HqyqmD2kdR06F6KtZrZSsEiTrzV1VQWuixf"
 PLAYER_FILE = re.compile(r"^([0-9a-f-]{36})\.json$")
 
 
 def connect():
-    host, port = os.environ["SFTP_HOST"], int(os.environ["SFTP_PORT"])
-    key_type, key = os.environ["SFTP_HOST_KEY"].split()[-2:]  # řádek z ssh-keyscan: "host typ klíč"
     client = paramiko.SSHClient()
     client.get_host_keys().add(
-        f"[{host}]:{port}" if port != 22 else host,
-        key_type,
-        paramiko.PKey.from_type_string(key_type, base64.b64decode(key)),
+        f"[{HOST}]:{PORT}",
+        HOST_KEY_TYPE,
+        paramiko.PKey.from_type_string(HOST_KEY_TYPE, base64.b64decode(HOST_KEY)),
     )
-    client.connect(host, port, os.environ["SFTP_USER"], os.environ["SFTP_PASSWORD"],
+    client.connect(HOST, PORT, os.environ["SFTP_USER"], os.environ["SFTP_PASSWORD"],
                    allow_agent=False, look_for_keys=False)
     return client
 
@@ -62,13 +65,20 @@ def read_players(sftp, world):
     ]
 
 
-def main():
-    with connect() as client, client.open_sftp() as sftp:
-        players = read_players(sftp, os.environ["WORLD_DIR"])
-    data = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "players": players}
-    with open("data.json", "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
+class handler(BaseHTTPRequestHandler):
+    """Vercel zavolá funkci nejvýš jednou za hodinu, jinak posílá uloženou odpověď."""
 
-
-if __name__ == "__main__":
-    main()
+    def do_GET(self):
+        # Adresa s parametry by obešla uloženou odpověď a zbytečně zatěžovala server.
+        if self.path != "/api/data":
+            self.send_error(404)
+            return
+        with connect() as client, client.open_sftp() as sftp:
+            players = read_players(sftp, "world")
+        updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        body = json.dumps({"updated": updated, "players": players}, ensure_ascii=False).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "s-maxage=3600, stale-while-revalidate=86400, stale-if-error=604800")
+        self.end_headers()
+        self.wfile.write(body)

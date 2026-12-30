@@ -1,6 +1,7 @@
 # Statistiky našeho Minecraft serveru
 
-Web: https://innoxx1k.github.io/minecraft-statistiky/
+Web běží na Vercelu.
 
-- `docs/` je samotný web, GitHub Pages ho zveřejňuje z větve `main`.
-- `fetch_stats.py` stáhne statistiky ze serveru přes SFTP, workflow `update.yml` je uloží do větve `data`.
+- `public/` je samotný web.
+- `api/data.py` stáhne statistiky ze serveru přes SFTP, nejvýš jednou za hodinu.
+- Přihlášení je v nastavení projektu na Vercelu jako `SFTP_USER` a `SFTP_PASSWORD`.
