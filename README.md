@@ -1,6 +1,7 @@
 # Blark SMP statistiky
 
-- `docs/` je samotný web.
-- `api/data.py` čte statistiky ze serveru přes SFTP.
-- GitHub: workflow `update.yml` ukládá statistiky do větve `data` a GitHub Pages zveřejňuje `docs/`.
-- Vercel: dočasně, dokud neběží verze na GitHubu. Statistiky čte přímo přes `/api/data`.
+https://innoxx1k.github.io/minecraft-statistiky/
+
+- `docs/` je samotný web, zveřejňují ho GitHub Pages.
+- `fetch_stats.py` čte statistiky ze serveru přes SFTP.
+- Workflow `update.yml` ho spouští každou hodinu a výsledek ukládá do větve `data`.
